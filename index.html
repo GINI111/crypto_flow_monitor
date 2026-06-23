@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>加密资金流向实时监控</title>
+<style>
+:root {
+  --bg:    #0b0b0e;
+  --bg2:   #111116;
+  --bg3:   #18181f;
+  --bg4:   #1e1e28;
+  --bdr:   #1e1e28;
+  --bdr2:  #28283a;
+  --txt:   #c8c8d4;
+  --txt2:  #808090;
+  --txt3:  #484858;
+  --grn:   #00d97e;
+  --red:   #f04848;
+  --bnb:   #F0B90B;
+  --okx:   #5b8cff;
+  --bb:    #ff7a35;
+  --acc:   #7c6dfa;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--txt);font-family:'Courier New',monospace;font-size:12px;min-height:100vh;}
+
+/* ─── HEADER ─── */
+.hd{
+  position:sticky;top:0;z-index:99;
+  background:rgba(11,11,14,.97);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--bdr);
+  padding:9px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.logo{font-size:13px;font-weight:700;color:#fff;letter-spacing:.5px;white-space:nowrap;}
+.logo em{color:var(--acc);font-style:normal;}
+.sep{width:1px;height:16px;background:var(--bdr2);flex-shrink:0;}
+.exbtns{display:flex;gap:5px;}
+.exbtn{
+  padding:2px 9px;border-radius:3px;cursor:pointer;
+  font:11px/1.6 'Courier New',monospace;border:1px solid;
+  opacity:.4;transition:opacity .15s,background .15s;background:transparent;
+}
+.exbtn.on{opacity:1;}
+.exbtn.bnb{border-color:var(--bnb);color:var(--bnb);}
+.exbtn.bnb.on{background:rgba(240,185,11,.12);}
+.exbtn.okx{border-color:var(--okx);color:var(--okx);}
+.exbtn.okx.on{background:rgba(91,140,255,.12);}
+.exbtn.bb{border-color:var(--bb);color:var(--bb);}
+.exbtn.bb.on{background:rgba(255,122,53,.12);}
+.sp{flex:1;}
+.lut{font-size:10px;color:var(--txt3);}
+.cdo{font-size:11px;color:var(--txt2);}
+.cdo.warn{color:#e09030;}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--grn);flex-shrink:0;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+.rbtn{
+  padding:3px 11px;background:transparent;
+  border:1px solid var(--bdr2);border-radius:3px;
+  color:var(--txt2);cursor:pointer;font:11px/1.6 'Courier New',monospace;
+  transition:border-color .15s,color .15s;
+}
+.rbtn:hover{border-color:var(--acc);color:var(--acc);}
+.rbtn:disabled{opacity:.35;cursor:not-allowed;}
+
+/* ─── GRID ─── */
+.main{padding:14px 18px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;}
+
+/* ─── CARD ─── */
+.card{
+  background:var(--bg2);border:1px solid var(--bdr);border-radius:6px;
+  overflow:hidden;transition:border-color .2s;
+}
+.card:hover{border-color:var(--bdr2);}
+.chead{
+  padding:9px 12px 7px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--bdr);
+}
+.csym{font-size:13px;font-weight:700;color:#fff;}
+.cprc{font-size:11px;color:var(--txt2);margin-top:1px;}
+.ctabs{display:flex;gap:3px;}
+.ctab{
+  padding:2px 8px;font:10px/1.5 'Courier New',monospace;
+  background:transparent;border:1px solid transparent;border-radius:3px;
+  color:var(--txt3);cursor:pointer;transition:all .12s;
+}
+.ctab.on{color:var(--txt);border-color:var(--bdr2);background:var(--bg4);}
+
+/* ─── TABLE ─── */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;white-space:nowrap;}
+thead th{
+  padding:5px 10px 4px;font-size:10px;font-weight:400;text-align:right;
+  color:var(--txt3);border-bottom:1px solid var(--bdr);position:sticky;top:0;background:var(--bg2);
+}
+thead th:first-child{text-align:left;}
+tbody td{padding:2.5px 10px;text-align:right;border-top:.5px solid #16161e;font-size:11px;}
+tbody td:first-child{text-align:left;color:var(--txt3);}
+tbody tr:last-child td{padding-bottom:9px;}
+.p{color:var(--grn);}
+.n{color:var(--red);}
+.z{color:var(--txt3);}
+
+/* per-exchange th colors */
+th.bn{color:var(--bnb)!important;}
+th.ox{color:var(--okx)!important;}
+th.bbt{color:var(--bb)!important;}
+
+/* ─── FOOTER ─── */
+.cfoot{
+  padding:5px 12px 6px;border-top:1px solid var(--bdr);
+  display:flex;gap:10px;align-items:center;
+}
+.es{display:flex;align-items:center;gap:4px;font-size:10px;}
+.ed{width:5px;height:5px;border-radius:50%;}
+.ok{background:var(--grn);}
+.er{background:var(--red);}
+.ld{background:var(--txt3);}
+
+/* ─── SKELETON ─── */
+.skel{padding:28px;text-align:center;color:var(--txt3);font-size:11px;}
+.spin{
+  display:inline-block;width:14px;height:14px;vertical-align:-3px;margin-right:8px;
+  border:2px solid var(--bdr2);border-top-color:var(--acc);border-radius:50%;
+  animation:sp .7s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px;}
+
+/* ─── LEGEND ─── */
+.legend{
+  margin:0 18px 12px;padding:8px 12px;
+  border:1px solid var(--bdr);border-radius:4px;background:var(--bg2);
+  display:flex;gap:18px;flex-wrap:wrap;align-items:center;
+  font-size:10px;color:var(--txt3);
+}
+.legend strong{color:var(--txt2);}
+.lbdge{
+  display:inline-block;padding:1px 6px;border-radius:2px;
+  font-size:9px;font-weight:600;margin-right:3px;
+}
+.lbdge.bn{background:rgba(240,185,11,.15);color:var(--bnb);}
+.lbdge.ox{background:rgba(91,140,255,.15);color:var(--okx);}
+.lbdge.bbt{background:rgba(255,122,53,.15);color:var(--bb);}
+</style>
+</head>
+<body>
+
+<div class="hd">
+  <div class="logo">加密资金流向 <em>//</em> 实时监控</div>
+  <div class="sep"></div>
+  <div class="exbtns">
+    <button class="exbtn bnb on" data-ex="binance">Binance</button>
+    <button class="exbtn okx on" data-ex="okx">OKX</button>
+    <button class="exbtn bb on"  data-ex="bybit">Bybit</button>
+  </div>
+  <div class="sp"></div>
+  <span class="lut" id="lut"></span>
+  <span class="cdo" id="cdo"></span>
+  <div class="sdot" id="sdot"></div>
+  <button class="rbtn" id="rbtn">↻ 刷新</button>
+</div>
+
+<div class="main">
+  <div class="legend">
+    <strong>数据说明：</strong>
+    <span><span class="lbdge bn">BN</span>Binance 精确成交方向</span>
+    <span><span class="lbdge ox">OKX</span>OKX 蜡烛方向估算</span>
+    <span><span class="lbdge bbt">BB</span>Bybit 蜡烛方向估算</span>
+    <span>净流量 = 主动买入 − 主动卖出（USDT）</span>
+    <span style="margin-left:auto;color:var(--grn)">▲ 净流入</span>
+    <span style="color:var(--red)">▼ 净流出</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+// ────────────────────────────────────────────────────────────
+//  CONFIG
+// ────────────────────────────────────────────────────────────
+const COINS = [
+  { sym:'BTC',  bS:'BTCUSDT',  bF:'BTCUSDT',  oS:'BTC-USDT',  oF:'BTC-USDT-SWAP',  bbS:'BTCUSDT',  bbF:'BTCUSDT'  },
+  { sym:'ETH',  bS:'ETHUSDT',  bF:'ETHUSDT',  oS:'ETH-USDT',  oF:'ETH-USDT-SWAP',  bbS:'ETHUSDT',  bbF:'ETHUSDT'  },
+  { sym:'SOL',  bS:'SOLUSDT',  bF:'SOLUSDT',  oS:'SOL-USDT',  oF:'SOL-USDT-SWAP',  bbS:'SOLUSDT',  bbF:'SOLUSDT'  },
+  { sym:'BNB',  bS:'BNBUSDT',  bF:'BNBUSDT',  oS:'BNB-USDT',  oF:'BNB-USDT-SWAP',  bbS:'BNBUSDT',  bbF:'BNBUSDT'  },
+  { sym:'HYPE', bS:'HYPEUSDT', bF:'HYPEUSDT', oS:'HYPE-USDT', oF:'HYPE-USDT-SWAP', bbS:'HYPEUSDT', bbF:'HYPEUSDT' },
+];
+
+// Intervals to fetch: key → { binance, okx, bybit, limit }
+const IVS = {
+  '5m': { bin:'5m',  okx:'5m', bb:'5',  lim:6  },
+  '1h': { bin:'1h',  okx:'1H', bb:'60', lim:12 },
+  '1d': { bin:'1d',  okx:'1D', bb:'D',  lim:30 },
+};
+
+// All display timeframes
+const TF = [
+  {l:'5m',  iv:'5m', n:1 }, {l:'15m', iv:'5m', n:3 }, {l:'30m', iv:'5m', n:6 },
+  {l:'1h',  iv:'1h', n:1 }, {l:'2h',  iv:'1h', n:2 }, {l:'4h',  iv:'1h', n:4 },
+  {l:'6h',  iv:'1h', n:6 }, {l:'8h',  iv:'1h', n:8 }, {l:'12h', iv:'1h', n:12},
+  {l:'1d',  iv:'1d', n:1 }, {l:'3d',  iv:'1d', n:3 }, {l:'7d',  iv:'1d', n:7 },
+  {l:'15d', iv:'1d', n:15}, {l:'30d', iv:'1d', n:30},
+];
+
+// ────────────────────────────────────────────────────────────
+//  STATE
+// ────────────────────────────────────────────────────────────
+let AX = { binance:true, okx:true, bybit:true }; // active exchanges
+let DATA = {};       // sym → fetched coin data
+let VIEW = {};       // sym → 'agg' | 'ex'
+let cdTimer = null, autoTimer = null;
+
+// ────────────────────────────────────────────────────────────
+//  FETCH HELPERS
+// ────────────────────────────────────────────────────────────
+function sig(ms=9000){ return AbortSignal.timeout(ms); }
+
+// Binance — exact taker buy/sell available
+async function fetchBin(sym, interval, lim, fut){
+  if(!sym) return null;
+  const base = fut
+    ? 'https://fapi.binance.com/fapi/v1'
+    : 'https://api.binance.com/api/v3';
+  try{
+    const r = await fetch(`${base}/klines?symbol=${sym}&interval=${interval}&limit=${lim}`,{signal:sig()});
+    if(!r.ok) return null;
+    const d = await r.json();
+    if(!Array.isArray(d)||!d.length) return null;
+    // oldest-first; net = 2*takerBuyQuote - totalQuote
+    return d.map(k => 2*parseFloat(k[10]) - parseFloat(k[7]));
+  }catch{ return null; }
+}
+
+// OKX — approximate via candle direction
+async function fetchOKX(instId, bar, lim){
+  if(!instId) return null;
+  try{
+    const r = await fetch(
+      `https://www.okx.com/api/v5/market/history-candles?instId=${instId}&bar=${bar}&limit=${lim}`,
+      {signal:sig()}
+    );
+    if(!r.ok) return null;
+    const j = await r.json();
+    if(j.code!=='0'||!j.data?.length) return null;
+    // newest-first → reverse to oldest-first
+    return j.data.slice().reverse().map(k=>{
+      const h=+k[2],l=+k[3],c=+k[4];
+      // field[7] = volCcyQuote (USDT) for both spot and swap
+      const qv = +k[7]||+k[6];
+      if(!qv||h===l) return 0;
+      return (2*((c-l)/(h-l))-1)*qv;
+    });
+  }catch{ return null; }
+}
+
+// Bybit — approximate via candle direction
+async function fetchBB(sym, interval, lim, cat){
+  if(!sym) return null;
+  try{
+    const r = await fetch(
+      `https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${sym}&interval=${interval}&limit=${lim}`,
+      {signal:sig()}
+    );
+    if(!r.ok) return null;
+    const j = await r.json();
+    if(j.retCode!==0||!j.result?.list?.length) return null;
+    // newest-first → reverse to oldest-first
+    return j.result.list.slice().reverse().map(k=>{
+      const h=+k[2],l=+k[3],c=+k[4];
+      const qv = +k[6]; // turnover = USDT
+      if(!qv||h===l) return 0;
+      return (2*((c-l)/(h-l))-1)*qv;
+    });
+  }catch{ return null; }
+}
+
+// ────────────────────────────────────────────────────────────
+//  MATH
+// ────────────────────────────────────────────────────────────
+function nf(arr, n){
+  if(!arr||arr.length<n) return null;
+  return arr.slice(-n).reduce((a,b)=>a+b,0);
+}
+function agg(vals){
+  const v = vals.filter(x=>x!==null);
+  return v.length ? v.reduce((a,b)=>a+b,0) : null;
+}
+function fmt(v){
+  if(v===null||v===undefined) return 'N/A';
+  const a=Math.abs(v),s=v<0?'-':'';
+  if(a>=1e12) return s+(a/1e12).toFixed(2)+'T';
+  if(a>=1e9)  return s+(a/1e9).toFixed(2)+'B';
+  if(a>=1e6)  return s+(a/1e6).toFixed(2)+'M';
+  if(a>=1e3)  return s+(a/1e3).toFixed(2)+'K';
+  return s+a.toFixed(2);
+}
+function fmtP(p){
+  if(!p) return '—';
+  if(p>=10000) return '$'+p.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(p>=1)    return '$'+p.toFixed(4);
+  return '$'+p.toFixed(6);
+}
+function cls(v){ return v===null?'z':v>=0?'p':'n'; }
+
+// ────────────────────────────────────────────────────────────
+//  FETCH COIN
+// ────────────────────────────────────────────────────────────
+async function fetchCoin(coin){
+  const raw = {};
+  const tasks = {};
+  for(const iv of Object.keys(IVS)){
+    const {bin,okx,bb,lim} = IVS[iv];
+    tasks[`bS_${iv}`]  = ()=>fetchBin(coin.bS,  bin, lim, false);
+    tasks[`bF_${iv}`]  = ()=>fetchBin(coin.bF,  bin, lim, true );
+    tasks[`oS_${iv}`]  = ()=>fetchOKX(coin.oS,  okx, lim       );
+    tasks[`oF_${iv}`]  = ()=>fetchOKX(coin.oF,  okx, lim       );
+    tasks[`bbS_${iv}`] = ()=>fetchBB (coin.bbS, bb,  lim, 'spot'  );
+    tasks[`bbF_${iv}`] = ()=>fetchBB (coin.bbF, bb,  lim, 'linear');
+  }
+  // price
+  tasks['price'] = async()=>{
+    try{
+      const r=await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${coin.bS}`,{signal:sig(5000)});
+      if(!r.ok)return null;
+      return parseFloat((await r.json()).price);
+    }catch{return null;}
+  };
+
+  const keys = Object.keys(tasks);
+  const vals = await Promise.all(keys.map(k=>tasks[k]()));
+  keys.forEach((k,i)=>{ raw[k]=vals[i]; });
+
+  // Status per exchange
+  const status = {
+    binance: Object.keys(IVS).some(iv=>raw[`bS_${iv}`]||raw[`bF_${iv}`]),
+    okx:     Object.keys(IVS).some(iv=>raw[`oS_${iv}`]||raw[`oF_${iv}`]),
+    bybit:   Object.keys(IVS).some(iv=>raw[`bbS_${iv}`]||raw[`bbF_${iv}`]),
+  };
+
+  // Compute per-timeframe flows (raw, exchange-separated)
+  const flows = TF.map(({l,iv,n})=>({
+    l,
+    bF:  nf(raw[`bF_${iv}`],  n),
+    bS:  nf(raw[`bS_${iv}`],  n),
+    oF:  nf(raw[`oF_${iv}`],  n),
+    oS:  nf(raw[`oS_${iv}`],  n),
+    bbF: nf(raw[`bbF_${iv}`], n),
+    bbS: nf(raw[`bbS_${iv}`], n),
+  }));
+
+  return { sym:coin.sym, price:raw.price, flows, status };
+}
+
+// ────────────────────────────────────────────────────────────
+//  RENDER
+// ────────────────────────────────────────────────────────────
+function aggFlows(f){
+  // Aggregate futures and spot based on active exchanges
+  const futV = [ AX.binance?f.bF:null, AX.okx?f.oF:null, AX.bybit?f.bbF:null ];
+  const sptV = [ AX.binance?f.bS:null, AX.okx?f.oS:null, AX.bybit?f.bbS:null ];
+  return { fut:agg(futV), spt:agg(sptV) };
+}
+
+function renderCard(d){
+  const view = VIEW[d.sym]||'agg';
+  let tableHTML;
+
+  if(view==='agg'){
+    const rows = d.flows.map(f=>{
+      const {fut,spt} = aggFlows(f);
+      return `<tr><td>${f.l}</td><td class="${cls(fut)}">${fmt(fut)}</td><td class="${cls(spt)}">${fmt(spt)}</td></tr>`;
+    }).join('');
+    tableHTML = `<table>
+      <thead><tr><th>周期</th><th>合约(聚合)</th><th>现货(聚合)</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+
+  } else {
+    const rows = d.flows.map(f=>`<tr>
+      <td>${f.l}</td>
+      <td class="${cls(f.bF)}">${fmt(f.bF)}</td>
+      <td class="${cls(f.bS)}">${fmt(f.bS)}</td>
+      <td class="${cls(f.oF)}">${fmt(f.oF)}</td>
+      <td class="${cls(f.oS)}">${fmt(f.oS)}</td>
+      <td class="${cls(f.bbF)}">${fmt(f.bbF)}</td>
+      <td class="${cls(f.bbS)}">${fmt(f.bbS)}</td>
+    </tr>`).join('');
+    tableHTML = `<table>
+      <thead><tr>
+        <th>周期</th>
+        <th class="bn">BN合约</th><th class="bn">BN现货</th>
+        <th class="ox">OKX合约</th><th class="ox">OKX现货</th>
+        <th class="bbt">BB合约</th><th class="bbt">BB现货</th>
+      </tr></thead>
+      <tbody>${rows}</tbody></table>`;
+  }
+
+  const sDot = ok => `<span class="ed ${ok?'ok':'er'}"></span>`;
+  const foot = [
+    `<span class="es" style="color:var(--bnb)">${sDot(d.status.binance)}Binance</span>`,
+    `<span class="es" style="color:var(--okx)">${sDot(d.status.okx)}OKX</span>`,
+    `<span class="es" style="color:var(--bb)">${sDot(d.status.bybit)}Bybit</span>`,
+  ].join('');
+
+  return `<div class="card" id="card-${d.sym}">
+    <div class="chead">
+      <div>
+        <div class="csym">[${d.sym}] 资金数据</div>
+        <div class="cprc">价格: ${fmtP(d.price)}</div>
+      </div>
+      <div class="ctabs">
+        <button class="ctab ${view==='agg'?'on':''}" onclick="sw('${d.sym}','agg')">聚合</button>
+        <button class="ctab ${view==='ex'?'on':''}"  onclick="sw('${d.sym}','ex')">交易所</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">${tableHTML}</div>
+    <div class="cfoot">${foot}</div>
+  </div>`;
+}
+
+function sw(sym, view){
+  VIEW[sym]=view;
+  if(DATA[sym]){
+    const el=document.getElementById('card-'+sym);
+    if(el) el.outerHTML=renderCard(DATA[sym]);
+  }
+}
+
+function renderAll(){
+  COINS.forEach(c=>{
+    if(DATA[c.sym]){
+      const el=document.getElementById('card-'+c.sym);
+      if(el) el.outerHTML=renderCard(DATA[c.sym]);
+    }
+  });
+}
+
+// ────────────────────────────────────────────────────────────
+//  FETCH ALL
+// ────────────────────────────────────────────────────────────
+async function fetchAll(){
+  clearInterval(cdTimer); clearTimeout(autoTimer);
+  const rbtn=document.getElementById('rbtn');
+  if(rbtn) rbtn.disabled=true;
+  const cdo=document.getElementById('cdo');
+  if(cdo){cdo.textContent='更新中…';cdo.className='cdo';}
+
+  await Promise.all(COINS.map(async coin=>{
+    const data = await fetchCoin(coin);
+    DATA[coin.sym]=data;
+    const el=document.getElementById('card-'+coin.sym);
+    if(el) el.outerHTML=renderCard(data);
+  }));
+
+  const lut=document.getElementById('lut');
+  if(lut) lut.textContent='更新: '+new Date().toLocaleTimeString('zh-CN');
+  if(rbtn) rbtn.disabled=false;
+  startCD();
+}
+
+function startCD(){
+  clearInterval(cdTimer); clearTimeout(autoTimer);
+  let s=30;
+  const cdo=document.getElementById('cdo');
+  if(cdo){cdo.textContent=s+'s 后刷新';cdo.className='cdo';}
+  cdTimer=setInterval(()=>{
+    s--;
+    if(cdo){cdo.textContent=s+'s 后刷新';cdo.className=s<=8?'cdo warn':'cdo';}
+    if(s<=0) clearInterval(cdTimer);
+  },1000);
+  autoTimer=setTimeout(fetchAll,30000);
+}
+
+// ────────────────────────────────────────────────────────────
+//  INIT
+// ────────────────────────────────────────────────────────────
+document.getElementById('rbtn').addEventListener('click', fetchAll);
+
+document.querySelectorAll('.exbtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const ex=btn.dataset.ex;
+    AX[ex]=!AX[ex];
+    btn.classList.toggle('on',AX[ex]);
+    renderAll();
+  });
+});
+
+// Skeleton cards
+document.getElementById('grid').innerHTML = COINS.map(c=>`
+  <div class="card" id="card-${c.sym}">
+    <div class="chead"><div class="csym">[${c.sym}]</div></div>
+    <div class="skel"><span class="spin"></span>获取数据中…</div>
+  </div>`).join('');
+
+fetchAll();
+</script>
+</body>
+</html>
