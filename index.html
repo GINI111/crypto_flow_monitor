@@ -20,6 +20,9 @@
   --bnb:   #F0B90B;
   --okx:   #5b8cff;
   --bb:    #ff7a35;
+  --cb:    #2f7df6;
+  --gt:    #22c59a;
+  --bf:    #4b8bbf;
   --acc:   #7c6dfa;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -48,6 +51,12 @@ body{background:var(--bg);color:var(--txt);font-family:'Courier New',monospace;f
 .exbtn.okx.on{background:rgba(91,140,255,.12);}
 .exbtn.bb{border-color:var(--bb);color:var(--bb);}
 .exbtn.bb.on{background:rgba(255,122,53,.12);}
+.exbtn.cb{border-color:var(--cb);color:var(--cb);}
+.exbtn.cb.on{background:rgba(47,125,246,.12);}
+.exbtn.gt{border-color:var(--gt);color:var(--gt);}
+.exbtn.gt.on{background:rgba(34,197,154,.12);}
+.exbtn.bf{border-color:var(--bf);color:var(--bf);}
+.exbtn.bf.on{background:rgba(75,139,191,.12);}
 .sp{flex:1;}
 .lut{font-size:10px;color:var(--txt3);}
 .cdo{font-size:11px;color:var(--txt2);}
@@ -106,6 +115,9 @@ tbody tr:last-child td{padding-bottom:9px;}
 th.bn{color:var(--bnb)!important;}
 th.ox{color:var(--okx)!important;}
 th.bbt{color:var(--bb)!important;}
+th.cbt{color:var(--cb)!important;}
+th.gat{color:var(--gt)!important;}
+th.bft{color:var(--bf)!important;}
 
 /* ─── FOOTER ─── */
 .cfoot{
@@ -147,6 +159,9 @@ th.bbt{color:var(--bb)!important;}
 .lbdge.bn{background:rgba(240,185,11,.15);color:var(--bnb);}
 .lbdge.ox{background:rgba(91,140,255,.15);color:var(--okx);}
 .lbdge.bbt{background:rgba(255,122,53,.15);color:var(--bb);}
+.lbdge.cbt{background:rgba(47,125,246,.15);color:var(--cb);}
+.lbdge.gat{background:rgba(34,197,154,.15);color:var(--gt);}
+.lbdge.bft{background:rgba(75,139,191,.15);color:var(--bf);}
 </style>
 </head>
 <body>
@@ -158,6 +173,9 @@ th.bbt{color:var(--bb)!important;}
     <button class="exbtn bnb on" data-ex="binance">Binance</button>
     <button class="exbtn okx on" data-ex="okx">OKX</button>
     <button class="exbtn bb on"  data-ex="bybit">Bybit</button>
+    <button class="exbtn cb on"  data-ex="coinbase">Coinbase</button>
+    <button class="exbtn gt on"  data-ex="gate">Gate</button>
+    <button class="exbtn bf on"  data-ex="bitfinex">Bitfinex</button>
   </div>
   <div class="sp"></div>
   <span class="lut" id="lut"></span>
@@ -172,6 +190,9 @@ th.bbt{color:var(--bb)!important;}
     <span><span class="lbdge bn">BN</span>Binance 精确成交方向</span>
     <span><span class="lbdge ox">OKX</span>OKX 蜡烛方向估算</span>
     <span><span class="lbdge bbt">BB</span>Bybit 蜡烛方向估算</span>
+    <span><span class="lbdge cbt">CB</span>Coinbase 现货蜡烛估算</span>
+    <span><span class="lbdge gat">GT</span>Gate 现货/合约蜡烛估算</span>
+    <span><span class="lbdge bft">BF</span>Bitfinex 现货蜡烛估算</span>
     <span>净流量 = 主动买入 − 主动卖出（USDT）</span>
     <span style="margin-left:auto;color:var(--grn)">▲ 净流入</span>
     <span style="color:var(--red)">▼ 净流出</span>
@@ -184,18 +205,18 @@ th.bbt{color:var(--bb)!important;}
 //  CONFIG
 // ────────────────────────────────────────────────────────────
 const COINS = [
-  { sym:'BTC',  bS:'BTCUSDT',  bF:'BTCUSDT',  oS:'BTC-USDT',  oF:'BTC-USDT-SWAP',  bbS:'BTCUSDT',  bbF:'BTCUSDT'  },
-  { sym:'ETH',  bS:'ETHUSDT',  bF:'ETHUSDT',  oS:'ETH-USDT',  oF:'ETH-USDT-SWAP',  bbS:'ETHUSDT',  bbF:'ETHUSDT'  },
-  { sym:'SOL',  bS:'SOLUSDT',  bF:'SOLUSDT',  oS:'SOL-USDT',  oF:'SOL-USDT-SWAP',  bbS:'SOLUSDT',  bbF:'SOLUSDT'  },
-  { sym:'BNB',  bS:'BNBUSDT',  bF:'BNBUSDT',  oS:'BNB-USDT',  oF:'BNB-USDT-SWAP',  bbS:'BNBUSDT',  bbF:'BNBUSDT'  },
-  { sym:'HYPE', bS:'HYPEUSDT', bF:'HYPEUSDT', oS:'HYPE-USDT', oF:'HYPE-USDT-SWAP', bbS:'HYPEUSDT', bbF:'HYPEUSDT' },
+  { sym:'BTC',  bS:'BTCUSDT',  bF:'BTCUSDT',  oS:'BTC-USDT',  oF:'BTC-USDT-SWAP',  bbS:'BTCUSDT',  bbF:'BTCUSDT',  cbS:'BTC-USD',  gS:'BTC_USDT',  gF:'BTC_USDT',  bfS:'tBTCUSD'  },
+  { sym:'ETH',  bS:'ETHUSDT',  bF:'ETHUSDT',  oS:'ETH-USDT',  oF:'ETH-USDT-SWAP',  bbS:'ETHUSDT',  bbF:'ETHUSDT',  cbS:'ETH-USD',  gS:'ETH_USDT',  gF:'ETH_USDT',  bfS:'tETHUSD'  },
+  { sym:'SOL',  bS:'SOLUSDT',  bF:'SOLUSDT',  oS:'SOL-USDT',  oF:'SOL-USDT-SWAP',  bbS:'SOLUSDT',  bbF:'SOLUSDT',  cbS:'SOL-USD',  gS:'SOL_USDT',  gF:'SOL_USDT',  bfS:'tSOLUSD'  },
+  { sym:'BNB',  bS:'BNBUSDT',  bF:'BNBUSDT',  oS:'BNB-USDT',  oF:'BNB-USDT-SWAP',  bbS:'BNBUSDT',  bbF:'BNBUSDT',  cbS:null,       gS:'BNB_USDT',  gF:'BNB_USDT',  bfS:'tBNBUSD'  },
+  { sym:'HYPE', bS:'HYPEUSDT', bF:'HYPEUSDT', oS:'HYPE-USDT', oF:'HYPE-USDT-SWAP', bbS:'HYPEUSDT', bbF:'HYPEUSDT', cbS:null,       gS:'HYPE_USDT', gF:'HYPE_USDT', bfS:null       },
 ];
 
 // Intervals to fetch: key → { binance, okx, bybit, limit }
 const IVS = {
-  '5m': { bin:'5m',  okx:'5m', bb:'5',  lim:6  },
-  '1h': { bin:'1h',  okx:'1H', bb:'60', lim:12 },
-  '1d': { bin:'1d',  okx:'1D', bb:'D',  lim:30 },
+  '5m': { bin:'5m',  okx:'5m', bb:'5',  cb:300,   gt:'5m', bf:'5m', lim:6  },
+  '1h': { bin:'1h',  okx:'1H', bb:'60', cb:3600,  gt:'1h', bf:'1h', lim:12 },
+  '1d': { bin:'1d',  okx:'1D', bb:'D',  cb:86400, gt:'1d', bf:'1D', lim:30 },
 };
 
 // All display timeframes
@@ -210,7 +231,7 @@ const TF = [
 // ────────────────────────────────────────────────────────────
 //  STATE
 // ────────────────────────────────────────────────────────────
-let AX = { binance:true, okx:true, bybit:true }; // active exchanges
+let AX = { binance:true, okx:true, bybit:true, coinbase:true, gate:true, bitfinex:true }; // active exchanges
 let DATA = {};       // sym → fetched coin data
 let VIEW = {};       // sym → 'agg' | 'ex'
 let cdTimer = null, autoTimer = null;
@@ -279,6 +300,86 @@ async function fetchBB(sym, interval, lim, cat){
   }catch{ return null; }
 }
 
+// Coinbase Exchange — public spot candles; volume is in base currency.
+async function fetchCB(product, granularity, lim){
+  if(!product) return null;
+  try{
+    const r = await fetch(
+      `https://api.exchange.coinbase.com/products/${product}/candles?granularity=${granularity}`,
+      {signal:sig()}
+    );
+    if(!r.ok) return null;
+    const d = await r.json();
+    if(!Array.isArray(d)||!d.length) return null;
+    // Coinbase returns newest-first: [time, low, high, open, close, volume].
+    return d.slice(0,lim).reverse().map(k=>{
+      const l=+k[1], h=+k[2], c=+k[4], qv=(+k[5])*(+k[4]);
+      if(!qv||h===l) return 0;
+      return (2*((c-l)/(h-l))-1)*qv;
+    });
+  }catch{ return null; }
+}
+
+// Gate — public spot candles. The second field is quote-currency turnover.
+async function fetchGateSpot(pair, interval, lim){
+  if(!pair) return null;
+  try{
+    const r = await fetch(
+      `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${pair}&interval=${interval}&limit=${lim}`,
+      {signal:sig()}
+    );
+    if(!r.ok) return null;
+    const d = await r.json();
+    if(!Array.isArray(d)||!d.length) return null;
+    // [timestamp, quoteVolume, close, high, low, open], newest-first.
+    return d.slice().reverse().map(k=>{
+      const qv=+k[1], c=+k[2], h=+k[3], l=+k[4];
+      if(!qv||h===l) return 0;
+      return (2*((c-l)/(h-l))-1)*qv;
+    });
+  }catch{ return null; }
+}
+
+// Gate — public USDT perpetual candles; `sum` is quote-currency turnover.
+async function fetchGateFut(contract, interval, lim){
+  if(!contract) return null;
+  try{
+    const r = await fetch(
+      `https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=${contract}&interval=${interval}&limit=${lim}`,
+      {signal:sig()}
+    );
+    if(!r.ok) return null;
+    const d = await r.json();
+    if(!Array.isArray(d)||!d.length) return null;
+    return d.slice().sort((a,b)=>(+a.t)-(+b.t)).map(k=>{
+      const qv=+k.sum, c=+k.c, h=+k.h, l=+k.l;
+      if(!qv||h===l) return 0;
+      return (2*((c-l)/(h-l))-1)*qv;
+    });
+  }catch{ return null; }
+}
+
+// Bitfinex — public spot candles; volume is in base currency.
+async function fetchBFX(symbol, timeframe, lim){
+  if(!symbol) return null;
+  try{
+    const key=encodeURIComponent(`trade:${timeframe}:${symbol}`);
+    const r = await fetch(
+      `https://api-pub.bitfinex.com/v2/candles/${key}/hist?limit=${lim}&sort=1`,
+      {signal:sig()}
+    );
+    if(!r.ok) return null;
+    const d = await r.json();
+    if(!Array.isArray(d)||!d.length) return null;
+    // [MTS, open, close, high, low, volume], sorted oldest-first.
+    return d.map(k=>{
+      const c=+k[2], h=+k[3], l=+k[4], qv=(+k[5])*(+k[2]);
+      if(!qv||h===l) return 0;
+      return (2*((c-l)/(h-l))-1)*qv;
+    });
+  }catch{ return null; }
+}
+
 // ────────────────────────────────────────────────────────────
 //  MATH
 // ────────────────────────────────────────────────────────────
@@ -314,13 +415,17 @@ async function fetchCoin(coin){
   const raw = {};
   const tasks = {};
   for(const iv of Object.keys(IVS)){
-    const {bin,okx,bb,lim} = IVS[iv];
+    const {bin,okx,bb,cb,gt,bf,lim} = IVS[iv];
     tasks[`bS_${iv}`]  = ()=>fetchBin(coin.bS,  bin, lim, false);
     tasks[`bF_${iv}`]  = ()=>fetchBin(coin.bF,  bin, lim, true );
     tasks[`oS_${iv}`]  = ()=>fetchOKX(coin.oS,  okx, lim       );
     tasks[`oF_${iv}`]  = ()=>fetchOKX(coin.oF,  okx, lim       );
     tasks[`bbS_${iv}`] = ()=>fetchBB (coin.bbS, bb,  lim, 'spot'  );
     tasks[`bbF_${iv}`] = ()=>fetchBB (coin.bbF, bb,  lim, 'linear');
+    tasks[`cbS_${iv}`] = ()=>fetchCB(coin.cbS, cb, lim);
+    tasks[`gS_${iv}`]  = ()=>fetchGateSpot(coin.gS, gt, lim);
+    tasks[`gF_${iv}`]  = ()=>fetchGateFut(coin.gF, gt, lim);
+    tasks[`bfS_${iv}`] = ()=>fetchBFX(coin.bfS, bf, lim);
   }
   // price
   tasks['price'] = async()=>{
@@ -340,6 +445,9 @@ async function fetchCoin(coin){
     binance: Object.keys(IVS).some(iv=>raw[`bS_${iv}`]||raw[`bF_${iv}`]),
     okx:     Object.keys(IVS).some(iv=>raw[`oS_${iv}`]||raw[`oF_${iv}`]),
     bybit:   Object.keys(IVS).some(iv=>raw[`bbS_${iv}`]||raw[`bbF_${iv}`]),
+    coinbase:Object.keys(IVS).some(iv=>raw[`cbS_${iv}`]),
+    gate:    Object.keys(IVS).some(iv=>raw[`gS_${iv}`]||raw[`gF_${iv}`]),
+    bitfinex:Object.keys(IVS).some(iv=>raw[`bfS_${iv}`]),
   };
 
   // Compute per-timeframe flows (raw, exchange-separated)
@@ -351,6 +459,10 @@ async function fetchCoin(coin){
     oS:  nf(raw[`oS_${iv}`],  n),
     bbF: nf(raw[`bbF_${iv}`], n),
     bbS: nf(raw[`bbS_${iv}`], n),
+    cbS: nf(raw[`cbS_${iv}`], n),
+    gF:  nf(raw[`gF_${iv}`],  n),
+    gS:  nf(raw[`gS_${iv}`],  n),
+    bfS: nf(raw[`bfS_${iv}`], n),
   }));
 
   return { sym:coin.sym, price:raw.price, flows, status };
@@ -361,8 +473,8 @@ async function fetchCoin(coin){
 // ────────────────────────────────────────────────────────────
 function aggFlows(f){
   // Aggregate futures and spot based on active exchanges
-  const futV = [ AX.binance?f.bF:null, AX.okx?f.oF:null, AX.bybit?f.bbF:null ];
-  const sptV = [ AX.binance?f.bS:null, AX.okx?f.oS:null, AX.bybit?f.bbS:null ];
+  const futV = [ AX.binance?f.bF:null, AX.okx?f.oF:null, AX.bybit?f.bbF:null, AX.gate?f.gF:null ];
+  const sptV = [ AX.binance?f.bS:null, AX.okx?f.oS:null, AX.bybit?f.bbS:null, AX.coinbase?f.cbS:null, AX.gate?f.gS:null, AX.bitfinex?f.bfS:null ];
   return { fut:agg(futV), spt:agg(sptV) };
 }
 
@@ -388,6 +500,10 @@ function renderCard(d){
       <td class="${cls(f.oS)}">${fmt(f.oS)}</td>
       <td class="${cls(f.bbF)}">${fmt(f.bbF)}</td>
       <td class="${cls(f.bbS)}">${fmt(f.bbS)}</td>
+      <td class="${cls(f.cbS)}">${fmt(f.cbS)}</td>
+      <td class="${cls(f.gF)}">${fmt(f.gF)}</td>
+      <td class="${cls(f.gS)}">${fmt(f.gS)}</td>
+      <td class="${cls(f.bfS)}">${fmt(f.bfS)}</td>
     </tr>`).join('');
     tableHTML = `<table>
       <thead><tr>
@@ -395,6 +511,9 @@ function renderCard(d){
         <th class="bn">BN合约</th><th class="bn">BN现货</th>
         <th class="ox">OKX合约</th><th class="ox">OKX现货</th>
         <th class="bbt">BB合约</th><th class="bbt">BB现货</th>
+        <th class="cbt">CB现货</th>
+        <th class="gat">GT合约</th><th class="gat">GT现货</th>
+        <th class="bft">BF现货</th>
       </tr></thead>
       <tbody>${rows}</tbody></table>`;
   }
@@ -404,6 +523,9 @@ function renderCard(d){
     `<span class="es" style="color:var(--bnb)">${sDot(d.status.binance)}Binance</span>`,
     `<span class="es" style="color:var(--okx)">${sDot(d.status.okx)}OKX</span>`,
     `<span class="es" style="color:var(--bb)">${sDot(d.status.bybit)}Bybit</span>`,
+    `<span class="es" style="color:var(--cb)">${sDot(d.status.coinbase)}Coinbase</span>`,
+    `<span class="es" style="color:var(--gt)">${sDot(d.status.gate)}Gate</span>`,
+    `<span class="es" style="color:var(--bf)">${sDot(d.status.bitfinex)}Bitfinex</span>`,
   ].join('');
 
   return `<div class="card" id="card-${d.sym}">
