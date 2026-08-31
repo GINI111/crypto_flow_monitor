@@ -56,7 +56,9 @@ body{background:var(--bg);color:var(--txt);font-family:'Courier New',monospace;f
 .exbtn.gt{border-color:var(--gt);color:var(--gt);}
 .exbtn.gt.on{background:rgba(34,197,154,.12);}
 .exbtn.bf{border-color:var(--bf);color:var(--bf);}
-.exbtn.bf.on{background:rgba(75,139,191,.12);}
+.exbtn.bf.on{background:rgba(120,87,255,.12);}
+.exbtn.pure{border-color:var(--grn);color:var(--grn);}
+.exbtn.pure.on{background:rgba(0,200,150,.14);}
 .sp{flex:1;}
 .lut{font-size:10px;color:var(--txt3);}
 .cdo{font-size:11px;color:var(--txt2);}
@@ -176,6 +178,7 @@ th.bft{color:var(--bf)!important;}
     <button class="exbtn cb on"  data-ex="coinbase">Coinbase</button>
     <button class="exbtn gt on"  data-ex="gate">Gate</button>
     <button class="exbtn bf on"  data-ex="bitfinex">Bitfinex</button>
+    <button class="exbtn pure" id="btnPure" onclick="togglePure()">🔒 仅精确</button>
   </div>
   <div class="sp"></div>
   <span class="lut" id="lut"></span>
@@ -187,15 +190,20 @@ th.bft{color:var(--bf)!important;}
 <div class="main">
   <div class="legend">
     <strong>数据说明：</strong>
-    <span><span class="lbdge bn">BN</span>Binance 精确成交方向</span>
-    <span><span class="lbdge ox">OKX</span>OKX 蜡烛方向估算</span>
-    <span><span class="lbdge bbt">BB</span>Bybit 蜡烛方向估算</span>
-    <span><span class="lbdge cbt">CB</span>Coinbase 现货蜡烛估算</span>
-    <span><span class="lbdge gat">GT</span>Gate 现货/合约蜡烛估算</span>
-    <span><span class="lbdge bft">BF</span>Bitfinex 现货蜡烛估算</span>
+    <span><span class="lbdge bn">BN</span>Binance <b>真实 Taker 净额</b>（精确）</span>
+    <span><span class="lbdge ox">OX</span>OKX 蜡烛估算 ⚠️</span>
+    <span><span class="lbdge bbt">BB</span>Bybit 蜡烛估算 ⚠️</span>
+    <span><span class="lbdge cbt">CB</span>Coinbase 蜡烛估算 ⚠️</span>
+    <span><span class="lbdge gat">GT</span>Gate 蜡烛估算 ⚠️</span>
+    <span><span class="lbdge bft">BF</span>Bitfinex 蜡烛估算 ⚠️</span>
     <span>净流量 = 主动买入 − 主动卖出（USDT）</span>
     <span style="margin-left:auto;color:var(--grn)">▲ 净流入</span>
     <span style="color:var(--red)">▼ 净流出</span>
+  </div>
+  <div class="legend" style="border:1px solid var(--panel2);padding:6px 10px;border-radius:6px;background:var(--panel2);font-size:11px;color:var(--txt2)">
+    ⚠️ <b>估算列说明</b>：OKX/Bybit/Coinbase/Gate/Bitfinex 无公开 Taker 数据，用「蜡烛位置法」估算（(2×收盘位置−1)×成交额）。
+    已标定：估算值相对真实 Taker 会<b>放大数倍且不稳定（0.4x~100x+）</b>，绝对数值不可信，仅方向可参考。
+    需要精确绝对值 → 点击右上角 <b style="color:var(--grn)">🔒 仅精确</b>（只显示 Binance 真实 Taker，与 CoinAnk 同口径）。
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -232,6 +240,13 @@ const TF = [
 //  STATE
 // ────────────────────────────────────────────────────────────
 let AX = { binance:true, okx:true, bybit:true, coinbase:true, gate:true, bitfinex:true }; // active exchanges
+let PURE = false;  // 仅精确模式：聚合只算 Binance 真实 Taker
+function togglePure(){
+  PURE=!PURE;
+  const btn=document.getElementById('btnPure');
+  if(btn) btn.classList.toggle('on',PURE);
+  renderAll();
+}
 let DATA = {};       // sym → fetched coin data
 let VIEW = {};       // sym → 'agg' | 'ex'
 let cdTimer = null, autoTimer = null;
@@ -472,6 +487,8 @@ async function fetchCoin(coin){
 //  RENDER
 // ────────────────────────────────────────────────────────────
 function aggFlows(f){
+  // 仅精确模式：只聚合 Binance 真实 Taker（与 CoinAnk 同口径）
+  if(PURE) return { fut:f.bF, spt:f.bS };
   // Aggregate futures and spot based on active exchanges
   const futV = [ AX.binance?f.bF:null, AX.okx?f.oF:null, AX.bybit?f.bbF:null, AX.gate?f.gF:null ];
   const sptV = [ AX.binance?f.bS:null, AX.okx?f.oS:null, AX.bybit?f.bbS:null, AX.coinbase?f.cbS:null, AX.gate?f.gS:null, AX.bitfinex?f.bfS:null ];
@@ -487,9 +504,13 @@ function renderCard(d){
       const {fut,spt} = aggFlows(f);
       return `<tr><td>${f.l}</td><td class="${cls(fut)}">${fmt(fut)}</td><td class="${cls(spt)}">${fmt(spt)}</td></tr>`;
     }).join('');
+    const aggNote = PURE
+      ? `<span style="color:var(--grn)">🔒 仅精确（Binance 真实 Taker，与 CoinAnk 同口径）</span>`
+      : `<span style="color:var(--txt3)">聚合 6 所（含估算 ⚠️，绝对值会放大）</span>`;
     tableHTML = `<table>
       <thead><tr><th>周期</th><th>合约(聚合)</th><th>现货(聚合)</th></tr></thead>
-      <tbody>${rows}</tbody></table>`;
+      <tbody>${rows}</tbody></table>
+      <div style="font-size:10px;color:var(--txt3);padding:2px 0">${aggNote}</div>`;
 
   } else {
     const rows = d.flows.map(f=>`<tr>
@@ -509,11 +530,11 @@ function renderCard(d){
       <thead><tr>
         <th>周期</th>
         <th class="bn">BN合约</th><th class="bn">BN现货</th>
-        <th class="ox">OKX合约</th><th class="ox">OKX现货</th>
-        <th class="bbt">BB合约</th><th class="bbt">BB现货</th>
-        <th class="cbt">CB现货</th>
-        <th class="gat">GT合约</th><th class="gat">GT现货</th>
-        <th class="bft">BF现货</th>
+        <th class="ox">OX合约⚠️</th><th class="ox">OX现货⚠️</th>
+        <th class="bbt">BB合约⚠️</th><th class="bbt">BB现货⚠️</th>
+        <th class="cbt">CB现货⚠️</th>
+        <th class="gat">GT合约⚠️</th><th class="gat">GT现货⚠️</th>
+        <th class="bft">BF现货⚠️</th>
       </tr></thead>
       <tbody>${rows}</tbody></table>`;
   }
